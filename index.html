@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مقام اليقين</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reenie+Beanie&display=swap" rel="stylesheet">
+    <style>
+        :root { --soft-color: #4a7c59; --text: #2d1b18; --bg: #ffffff; }
+        body, html { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); font-family: 'Amiri', serif; direction: rtl; color: var(--text); overflow-x: hidden; }
+        
+        #intro-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        .char-wrapper { width: 260px; height: 350px; border-radius: 130px; overflow: hidden; box-shadow: 0 15px 45px rgba(0,0,0,0.1); border: 4px solid white; margin-bottom: 25px; background: #f9f9f9; }
+        .char-img { width: 100%; height: 100%; object-fit: cover; }
+        .speech-bubble { background: #fff; padding: 15px 25px; border-radius: 25px; font-family: 'Aref Ruqaa', serif; box-shadow: 0 8px 25px rgba(0,0,0,0.06); margin-bottom: 20px; text-align: center; max-width: 340px; border: 1px solid #f0f0f0; line-height: 1.6; min-height: 50px; }
+        .mail-icon { font-size: 55px; cursor: pointer; display:none; transition: 0.3s; }
+
+        #letter-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.99); z-index: 1000; justify-content: center; align-items: center; padding: 20px; overflow-y: auto; }
+        .letter-paper { background: #fff; width: 100%; max-width: 800px; padding: 50px; border-radius: 15px; box-shadow: 0 25px 60px rgba(0,0,0,0.1); border: 1px solid #eee; position: relative; margin: auto; }
+        #story-content { font-size: 1.45rem; line-height: 2.5; white-space: pre-wrap; text-align: justify; color: #222; }
+        .dua-section { margin-top: 30px; padding: 20px; background: #f9fdfa; border-right: 5px solid var(--soft-color); display: none; opacity: 0; transition: 1s; }
+        
+        #board-screen { display: none; min-height: 100vh; width: 100%; align-items: center; justify-content: center; background: #fafafa; padding: 60px 0; }
+        .board-container { width: 90%; max-width: 1000px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; }
+        
+        .note { 
+            background: #fff9c4; padding: 25px; min-height: 150px; 
+            box-shadow: 3px 8px 15px rgba(0,0,0,0.07); cursor: pointer; 
+            display: flex; align-items: center; justify-content: center; 
+            font-family: 'Reenie Beanie', cursive; font-size: 1.8rem; 
+            text-align: center; transform: rotate(-1deg); 
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s; 
+            position: relative; z-index: 1; 
+        }
+        
+        .note.active { 
+            position: fixed; top: 50%; left: 50%; 
+            transform: translate(-50%, -50%) rotate(0deg) !important; 
+            width: 90%; max-width: 450px; min-height: 250px;
+            z-index: 2000; background: white !important; 
+            font-family: 'Amiri', serif; font-size: 1.4rem; padding: 40px; 
+            border-radius: 15px; box-shadow: 0 0 100px rgba(0,0,0,0.25); 
+            border: 2px solid var(--soft-color); 
+        }
+
+        .btn-next { margin-top: 35px; padding: 14px 50px; background: var(--soft-color); color: white; border: none; border-radius: 30px; cursor: pointer; font-family: 'Amiri'; font-weight: bold; display: none; }
+        .locked { opacity: 0.5; cursor: not-allowed !important; filter: grayscale(1); }
+    </style>
+</head>
+<body>
+
+    <div id="intro-scene">
+        <div id="bubble-text" class="speech-bubble"></div>
+        <div class="char-wrapper">
+            <img src="https://img.freepik.com/free-vector/cute-girl-with-book-cartoon-vector-icon-illustration-people-education-icon-concept-isolated-premium-vector-flat-cartoon-style_138676-4100.jpg" class="char-img">
+        </div>
+        <div id="mail-btn" class="mail-icon" onclick="openLetter()">✉️</div>
+    </div>
+
+    <div id="letter-overlay">
+        <div class="letter-paper">
+            <div id="story-content"></div>
+            <div id="dua-footer" class="dua-section"></div>
+            <center><button id="btn-board" class="btn-next" onclick="goToBoard()">نمشيو للوحة اليقين ✨</button></center>
+        </div>
+    </div>
+
+    <div id="board-screen">
+        <div class="board-container" id="stickers"></div>
+    </div>
+
+    <script>
+        const welcomeMsg = "أحلا بيك.. تعرف توحشتك برشة أما نعرفك غاطس(ة) في الـ examenet.. أما هاني جبتلك حاجة باش تبرد على قلايبك إن شاء الله.. انزل على الجواب!";
+        
+        // المصفوفة هذي فيها الدخلات المتغيرة
+        const intros = [
+            "يا بطل(ة)، تعبنا صحيح، عندك الحق وأنا حاسة بيك.. أما نعرف إنو إنت ما تسلمش بالسهل، كيما نعرف إنو ربي ما يخليهاش بيك. لكونا مغصورين وفدينا من 'أقرى وأحفظ'، أما عندنا عزيمة وCourage، وكان فما واحد بركة باش يتعدى الـ période هذي وهو واقف على ساقيه، راهو العبد هذاكا هو إنت! الكلو يقعد كلام مبعد، صدقني شعارنا 'ما ترخّش' وإن شاء الله ما يكون كان الخير.",
+            
+            "يا عشيري(تي)، وسّع بالك.. نعرف الحمل رزين والضغط كبير، أما راك قدها وقدود. ربي ما يحطك في شدة إلا وهو عارفك صنديد(ة). فدّينا صحيح، أما الفرحة اللي تستنى فيك مبعد الـ Examenet تستاهل كل سهرية وكل قطرة عرق. شعارنا ديما 'ما ترخّش'.. إنت أقوى من أي مادة وأي امتحان!",
+            
+            "يا مقدام(ة)، الوقت يزرب والستريس كثر، أما تذكر اللي إنت عديت ما أصعب ومازلت واقف(ة). ربي معاك وما يضيعلكش تعب. لكونا في نفس المركب، فادّين من القراية أما عازمين عالنجاح. كان فما شكون باش يخلط للي يحب عليه راهو إنت. شد صحيح، 'ما ترخّش' وتو تفرج بقدرة ربي!"
+        ];
+
+        const stories = [
+            "\n\nتذكر(ي) قصة 'الشتلة' اللي مدفونة تحت أطنان من التراب والبرد والظلمة. إنت توا تحس روحك 'مخنوق(ة)'، أما الحقيقة إنك قاعدة 'تنمو' وتمد في جذورك. باش تولي شجرة زيتون صلبة، لازم عروقك تشق التراب القوي وتتعب. الستريس هذا هو اللي يصنع منك إنسان(ة) جبل ما تهزه ريح. ربي قاعد يبني فيك قطعة قطعة. قول 'يا رب'، وتو تشق التراب وتشوف النور قريب وتفرح بنجاحك!",
+            
+            "\n\nساعات الواحد فينا يحس روحه كيف أصحاب السفينة في سورة الكهف.. القراية كأنها موج قوي وخايف لا تغرق بيك. سيدنا الخضر 'خرق' السفينة، وأصحابها شافوها خسارة. لكن الحقيقة؟ الخرق هذاكا كان هو 'النجاة' من ملك ظالم يفك في السفن. هكاكة توا، ربي 'يخرق' راحتك بشوية تعب، مش باش يوجعك، أما باش يحميك ويصنع منك إنسان(ة) أقوى. ربي ما يحطكش في ضيق إلا وهو عارف اللي وسع قلبك ينجم يخرجك منه. استعن بالصبر، وقول 'يا رب'.. إنت قدها!",
+
+            "\n\nتذكر 'خالد بن الوليد' في معركة مؤتة.. ما انتصرش بالعدد، بل بـ 'تغيير التكتيك' والهدوء وسط الفوضى. إذا حسيت مادة استعصت عليك، غير زاوية الرؤية، ارتاح شوية، وارجع بخطة جديدة. الذكاء هو أن تعرف متى تستجمع قوتك. وتذكر ديما صمود أهلنا في غزة، اللي رغم كل شيء ما يسلموش. نجاحك هو رد اعتبار لكل لحظة تعب وسهر. رتب أوراقك، وتوكل على ربي، النجاح يستنى فيك!"
+        ];
+
+        function typeWriter(text, elementId, speed, callback) {
+            let i = 0;
+            const container = document.getElementById(elementId);
+            container.innerHTML = "";
+            function typing() {
+                if (i < text.length) {
+                    container.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typing, speed);
+                    if(elementId === 'story-content') {
+                        document.getElementById('letter-overlay').scrollTop = document.getElementById('letter-overlay').scrollHeight;
+                    }
+                } else if (callback) { callback(); }
+            }
+            typing();
+        }
+
+        function openLetter() {
+            document.getElementById('letter-overlay').style.display = 'block';
+            
+            // اختيار دخلة وقصة عشوائياً
+            const randomIntro = intros[Math.floor(Math.random() * intros.length)];
+            const randomStory = stories[Math.floor(Math.random() * stories.length)];
+            const combinedMessage = randomIntro + randomStory;
+            
+            typeWriter(combinedMessage, 'story-content', 30, () => {
+                const duaSection = document.getElementById('dua-footer');
+                duaSection.style.display = 'block';
+                setTimeout(() => { duaSection.style.opacity = '1'; }, 100);
+                duaSection.innerHTML = `
+                    <div style="color: #4a7c59; margin-bottom: 12px;">✨ <b>دعاء ليك:</b> اللهم يا ميسر كل عسير، يسر لي أمري وافتح عليّ فتوح العارفين بفضلك وكرمك.</div>
+                    <div style="color: #c0392b;">🇵🇸 <b>لفلسطين:</b> اللهم انصر أهلنا في غزة والقدس، وثبت أقدامهم، واجعل نصرهم قريباً عزيزاً.</div>
+                `;
+                document.getElementById('btn-board').style.display = 'inline-block';
+            });
+        }
+
+        function goToBoard() {
+            document.getElementById('letter-overlay').style.display = 'none';
+            document.getElementById('intro-scene').style.display = 'none';
+            document.getElementById('board-screen').style.display = 'flex';
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('stickers');
+            container.innerHTML = "";
+            const currentDay = new Date().getDate(); 
+            const START_DATE = 11;
+
+            for(let i=0; i<12; i++) {
+                const noteDay = START_DATE + i;
+                const n = document.createElement('div');
+                n.className = 'note';
+                const storageKey = `note_status_${i}`;
+                
+                if (currentDay < noteDay) {
+                    n.classList.add('locked');
+                    n.innerHTML = `<div>يوم ${noteDay} ماي 🔒</div>`;
+                } else {
+                    const isOpened = localStorage.getItem(storageKey);
+                    n.innerHTML = isOpened ? "ما ترخّش، ربي كبير وفرحتك قريبة إن شاء الله!" : `<div>نصيبك اليوم ${i+1} 🎁</div>`;
+
+                    n.onclick = (e) => {
+                        e.stopPropagation();
+                        if (n.classList.contains('active')) {
+                            n.classList.remove('active');
+                        } else {
+                            document.querySelectorAll('.note').forEach(x => x.classList.remove('active'));
+                            n.classList.add('active');
+                            n.innerHTML = "ما ترخّش، ربي كبير وفرحتك قريبة إن شاء الله!";
+                            localStorage.setItem(storageKey, "true");
+                        }
+                    };
+                }
+                container.appendChild(n);
+            }
+        }
+
+        window.onclick = () => document.querySelectorAll('.note').forEach(n => n.classList.remove('active'));
+
+        window.onload = () => {
+            typeWriter(welcomeMsg, 'bubble-text', 40, () => {
+                document.getElementById('mail-btn').style.display = 'block';
+            });
+        };
+    </script>
+</body>
+</html>
